@@ -21,6 +21,7 @@
   section.area { background:#fff; border:1px solid var(--line); border-radius:8px; margin-bottom:18px; overflow:hidden; }
   h3.formhead { font-size:15px; margin:26px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--ink); }
   h3.formhead:first-child { margin-top:0; }
+  .formgroup { display:none; } .formgroup.on { display:block; }
   section.area h2 { font-size:15px; margin:0; padding:10px 14px; background:#fafbfc; border-bottom:1px solid var(--line); }
   table.fields { width:100%; border-collapse:collapse; font-size:14px; }
   /* 구역마다 열 위치를 똑같이 맞춤 */
@@ -54,6 +55,16 @@
   .sheet { position:relative; width:100%; max-width:1000px; margin:0 auto; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.12); }
   .sheet img { width:100%; display:block; }
   .sheet + .sheet { margin-top:24px; }
+  /* 글자칸 · 동그라미 (1구역) — 글자 크기는 서식 너비에 비례(cqw)해서 인쇄해도 같은 비율 */
+  .sheet { container-type:inline-size; }
+  .stamp.text { justify-content:flex-start; padding:0 0 0 .5%; overflow:hidden; font-size:1.3cqw; }
+  .stamp.text.center { justify-content:center; padding:0; }
+  .stamp.text.right { justify-content:flex-end; padding:0 .3% 0 0; }
+  .ring { position:absolute; transform:translate(-50%,-50%); border:2px solid #0b3fb3; border-radius:50%; display:none; }
+  .ring.on { display:block; }
+  .ring.show-box { display:block; border:1px dashed rgba(255,0,0,.5); }
+  .ring.on.show-box { border:2px solid #0b3fb3; }
+  td.amt input.txt, td.amt select { width:100%; font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:4px; background:#fff; text-align:left; }
   .stamp { position:absolute; display:flex; align-items:center; justify-content:flex-end; padding-right:.6%;
            font-family:"Consolas","D2Coding",monospace; font-weight:bold; color:#0b3fb3; font-size:clamp(9px,1.35vw,15px); white-space:nowrap; }
   .stamp.calc { color:#0b3fb3; }   /* 서식 위 글씨는 모두 파란색 */
@@ -78,11 +89,12 @@
 <header>
   <h1>법인세 신고서 작성기 <small style="font-weight:normal;color:#6b7280">· 별지 제3호서식 · 제1호서식</small></h1>
   <div class="tabs">
-    <button data-view="inputView" class="on">입력</button>
+    <button data-view="inputView" data-form="1" class="on">1호 입력</button>
+    <button data-view="inputView" data-form="3">3호 입력</button>
     <button data-view="formView">서식 보기</button>
   </div>
   <div class="tools">
-    <label>엑셀 넣기<input type="file" id="xlFile" accept=".xlsx,.xls"></label>
+    <label>엑셀 넣기<input type="file" id="xlFile" accept=".xlsx,.xls" multiple></label>
     <button id="btnBox">칸 위치 보기</button>
     <button id="btnPrint">인쇄</button>
     <button id="btnClear">모두 지우기</button>
@@ -317,6 +329,73 @@ const AREAS = [
     ]
   },
   {
+    id: 'C1',
+    form: '1',   /* 별지 제1호서식 앞쪽 글자칸 — 계산 없음 */
+    title: '1호 앞쪽 글자칸 (①~㊱, ㊺~㊼)',
+    /* 칸 종류: text 글자 · date 날짜 · choice 번호 고르기(서식 그림의 번호 위에 동그라미)
+       choice 의 options.at = 동그라미 가운데 [가로%, 세로%], ring = 동그라미 크기 [너비%, 높이%] */
+    fields: [
+      { no:'h1', label:'①', code:'', name:'사업자등록번호', type:'text', note:'', box:[25.65,13.60,25.71,1.43] },
+      { no:'h2', label:'②', code:'', name:'법인등록번호', type:'text', note:'', box:[64.84,13.60,25.08,1.43] },
+      { no:'h3', label:'③', code:'', name:'법인명', type:'text', note:'', box:[25.65,15.02,25.71,1.43] },
+      { no:'h4', label:'④', code:'', name:'전화번호', type:'text', note:'', box:[64.84,15.02,25.08,1.43] },
+      { no:'h5', label:'⑤', code:'', name:'대표자성명', type:'text', note:'', box:[25.65,16.45,25.71,1.38] },
+      { no:'h6', label:'⑥', code:'', name:'전자우편주소', type:'text', note:'', box:[64.84,16.45,25.08,1.38] },
+      { no:'h7', label:'⑦', code:'', name:'소재지', type:'text', note:'', box:[25.65,17.83,64.27,1.38] },
+      { no:'h8', label:'⑧', code:'', name:'업태', type:'text', note:'', box:[25.65,19.22,17.83,1.43] },
+      { no:'h9', label:'⑨', code:'', name:'종목', type:'text', note:'', box:[51.35,19.22,13.48,1.43] },
+      { no:'h10', label:'⑩', code:'', name:'주업종코드', type:'text', note:'', box:[76.31,19.22,13.61,1.43] },
+      { no:'h11s', label:'⑪', code:'', name:'사업연도 — 시작일', type:'date', note:'서식의 점 사이에 연·월·일로 찍음',
+        parts:[ { box:[26.78,20.64,5.04,1.38], part:'y', align:'right' }, { box:[32.14,20.64,2.84,1.38], part:'m' }, { box:[35.10,20.64,2.77,1.38], part:'d' } ] },
+      { no:'h11e', label:'⑪', code:'', name:'사업연도 — 종료일', type:'date', note:'',
+        parts:[ { box:[41.40,20.64,2.84,1.38], part:'y' }, { box:[44.36,20.64,2.84,1.38], part:'m' }, { box:[47.32,20.64,2.90,1.38], part:'d' } ] },
+      { no:'h13', label:'⑬', code:'', name:'법인 구분', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 내국', at:[26.47,23.23] }, { v:'2', t:'2 외국', at:[32.86,23.23] }, { v:'3', t:'3 외투', at:[38.28,23.23] } ] },
+      { no:'h13r', label:'⑬', code:'', name:'외투 비율(%) — 3 외투일 때만', type:'text', xlSkip:true, note:'숫자만', box:[46.06,22.51,2.52,1.43] },
+      { no:'h14', label:'⑭', code:'', name:'조정구분', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 외부', at:[65.85,23.23] }, { v:'2', t:'2 자기', at:[72.78,23.23] } ] },
+      { no:'h15', label:'⑮', code:'', name:'종류별 구분', type:'choice', ring:[2.90,1.34], note:'영리법인 상장·코스닥·기타 / 비영리 × 기업 규모',
+        options:[ { v:'11', t:'11 상장·중소', at:[28.10,28.49] }, { v:'71', t:'71 상장·중견', at:[32.96,28.49] }, { v:'81', t:'81 상장·상호출자제한', at:[37.81,28.49] }, { v:'91', t:'91 상장·그외', at:[42.66,28.49] }, { v:'21', t:'21 코스닥상장·중소', at:[28.10,29.92] }, { v:'72', t:'72 코스닥상장·중견', at:[32.96,29.92] }, { v:'82', t:'82 코스닥상장·상호출자제한', at:[37.81,29.92] }, { v:'92', t:'92 코스닥상장·그외', at:[42.66,29.92] }, { v:'30', t:'30 기타·중소', at:[28.10,31.34] }, { v:'73', t:'73 기타·중견', at:[32.96,31.34] }, { v:'83', t:'83 기타·상호출자제한', at:[37.81,31.34] }, { v:'93', t:'93 기타·그외', at:[42.66,31.34] }, { v:'60', t:'60 비영리·중소', at:[28.10,33.39] }, { v:'74', t:'74 비영리·중견', at:[32.96,33.39] }, { v:'84', t:'84 비영리·상호출자제한', at:[37.81,33.39] }, { v:'94', t:'94 비영리·그외', at:[42.66,33.39] }, { v:'50', t:'50 비영리·당기순이익과세', at:[48.20,33.39] } ] },
+      { no:'h16', label:'⑯', code:'', name:'외부감사대상', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[65.85,25.81] }, { v:'2', t:'2 미해당', at:[74.35,25.81] } ] },
+      { no:'h17', label:'⑰', code:'', name:'신고구분', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 정기신고', at:[65.97,28.49] }, { v:'2', t:'2 수정신고', at:[65.97,29.92] }, { v:'3', t:'3 기한후 신고', at:[65.97,31.34] }, { v:'4', t:'4 중도폐업신고', at:[65.97,32.68] }, { v:'5', t:'5 경정청구', at:[65.97,34.11] } ] },
+      { no:'h18', label:'⑱', code:'', name:'법인유형별 구분', type:'text', note:'', box:[25.65,34.77,14.24,1.43] },
+      { no:'h18c', label:'⑱', code:'', name:'법인유형별 구분 — 코드', type:'text', xlSkip:true, note:'', box:[44.23,34.77,7.12,1.43] },
+      { no:'h19', label:'⑲', code:'', name:'결산확정일', type:'date', note:'', box:[64.84,34.77,25.08,1.43] },
+      { no:'h20', label:'⑳', code:'', name:'신고일', type:'date', note:'', box:[25.65,36.20,25.71,1.38] },
+      { no:'h23', label:'㉓', code:'', name:'주식변동', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,41.55] }, { v:'2', t:'2 미해당', at:[48.39,41.55] } ] },
+      { no:'h24', label:'㉔', code:'', name:'장부전산화', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,41.55] }, { v:'2', t:'2 미해당', at:[86.64,41.55] } ] },
+      { no:'h25', label:'㉕', code:'', name:'사업연도의제', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,42.93] }, { v:'2', t:'2 미해당', at:[48.39,42.93] } ] },
+      { no:'h26', label:'㉖', code:'', name:'결손금소급공제 법인세환급신청', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,42.93] }, { v:'2', t:'2 미해당', at:[86.64,42.93] } ] },
+      { no:'h27', label:'㉗', code:'', name:'감가상각방법(내용연수)신고서 제출', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,44.36] }, { v:'2', t:'2 미해당', at:[48.39,44.36] } ] },
+      { no:'h28', label:'㉘', code:'', name:'재고자산등평가방법신고서 제출', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,44.36] }, { v:'2', t:'2 미해당', at:[86.64,44.36] } ] },
+      { no:'h29', label:'㉙', code:'', name:'기능통화 채택 재무제표 작성', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,45.79] }, { v:'2', t:'2 미해당', at:[48.39,45.79] } ] },
+      { no:'h31', label:'㉛', code:'', name:'동업기업의 출자자(동업자)', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,47.17] }, { v:'2', t:'2 미해당', at:[48.39,47.17] } ] },
+      { no:'h32', label:'㉜', code:'', name:'한국채택국제회계기준(K-IFRS)적용', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,47.17] }, { v:'2', t:'2 미해당', at:[86.64,47.17] } ] },
+      { no:'h34', label:'㉞', code:'', name:'미환류소득에 대한 법인세 신고', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,48.60] }, { v:'2', t:'2 미해당', at:[86.64,48.60] } ] },
+      { no:'h35', label:'㉟', code:'', name:'성실신고확인서 제출', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[42.72,49.98] }, { v:'2', t:'2 미해당', at:[48.39,49.98] } ] },
+      { no:'h36', label:'㊱', code:'', name:'부동산임대업 주업법인', type:'choice', ring:[1.64,1.25], note:'',
+        options:[ { v:'1', t:'1 해당', at:[80.78,49.98] }, { v:'2', t:'2 미해당', at:[86.64,49.98] } ] },
+      { no:'h45', label:'㊺', code:'', name:'조정반번호', type:'text', note:'', box:[29.62,66.65,20.60,1.92] },
+      { no:'h46', label:'㊻', code:'', name:'조정자관리번호', type:'text', note:'', box:[29.62,68.57,20.60,2.18] },
+      { no:'h47n', label:'㊼', code:'', name:'조정자 — 성명', type:'text', note:'', box:[70.38,66.56,19.53,1.29] },
+      { no:'h47b', label:'㊼', code:'', name:'조정자 — 사업자등록번호', type:'text', note:'', box:[70.38,67.86,19.53,1.43] },
+      { no:'h47t', label:'㊼', code:'', name:'조정자 — 전화번호', type:'text', note:'', box:[70.38,69.28,19.53,1.47] },
+    ]
+  },
+  {
     id: 'B1',
     form: '1',   /* 별지 제1호서식에 찍음 */
     title: '1호 ㊲~㊹ 금액표 (a 법인세 · b 토지등 양도소득 · c 미환류소득 · t 계)',
@@ -367,7 +446,6 @@ const AREAS = [
         calc: v => v[155], note:'3호 155 (㊷−㊸이 아님: 152가 있을 수 있음)', box:[70.3,64.55,19.5,1.4] },
     ]
   },
-  /* 1구역(1호 앞쪽 글자칸: 법인명 · 사업연도 등)은 여기에 form:'1' 로 추가 */
 ];
 
 /* =====================================================================
@@ -388,27 +466,31 @@ function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(inputs));
 
 // 계산 칸을 직접 고친 값은 inputs['@칸번호'] 에 저장 (비우면 자동 계산으로 돌아감)
 const ovrKey = no => '@' + no;
+const isNum = f => f.type === 'input' || f.type === 'calc';   // 금액 칸 (글자·날짜·고르기 칸이 아님)
 const isOvr = f => f.type === 'calc' && inputs[ovrKey(f.no)] !== undefined && String(inputs[ovrKey(f.no)]).trim() !== '';
 
 function compute() {
   values = {};
   // 정의 순서대로 계산 → 앞 구역 값을 다음 구역이 이어받음
-  for (const f of ALL) values[f.no] = f.type === 'calc' ? (isOvr(f) ? parse(inputs[ovrKey(f.no)]) : f.calc(values)) : parse(inputs[f.no]);
+  for (const f of ALL) values[f.no] = f.type === 'calc' ? (isOvr(f) ? parse(inputs[ovrKey(f.no)]) : f.calc(values)) : isNum(f) ? parse(inputs[f.no]) : (inputs[f.no] ?? '');
 }
 
 function buildInputs() {
   const host = document.getElementById('areas');
   host.innerHTML = '';
-  let lastForm = null;
   for (const a of AREAS) {
     const form = a.form || '3';
-    if (form !== lastForm) { const h = document.createElement('h3'); h.className = 'formhead'; h.textContent = FORMS[form].title; host.appendChild(h); lastForm = form; }
+    // 서식별 묶음(1호 입력 · 3호 입력 탭으로 나눠 보여 줌)
+    let group = host.querySelector(`.formgroup[data-form="${form}"]`);
+    if (!group) { group = document.createElement('div'); group.className = 'formgroup'; group.dataset.form = form;
+      group.innerHTML = `<h3 class="formhead">${FORMS[form].title}</h3>`; host.appendChild(group); }
     const sec = document.createElement('section'); sec.className = 'area';
     sec.innerHTML = `<h2>${a.title}</h2><table class="fields"><thead><tr><th>칸</th><th>코드</th><th>항목</th><th style="text-align:right">금액(원)</th><th>식 · 비고</th><th class="xlh">엑셀 값</th></tr></thead><tbody></tbody></table>`;
     const tb = sec.querySelector('tbody');
     for (const f of a.fields) {
       const tr = document.createElement('tr');
-      const cell = f.type === 'calc'
+      const cell = !isNum(f) ? textCell(f)
+        : f.type === 'calc'
         ? `<div class="calcwrap"><input id="v${f.no}" class="calc" inputmode="numeric" autocomplete="off" title="자동 계산 칸 — 직접 고칠 수 있습니다"><button class="reset" id="r${f.no}" title="자동 계산으로 되돌리기">↺</button></div>`
         : `<input id="v${f.no}" inputmode="numeric" autocomplete="off">`;
       tr.innerHTML = `<td class="no${f.tag ? ' sub' : ''}">${f.tag ?? f.label ?? f.no}</td><td class="code">${f.code}</td><td>${f.name}</td><td class="amt">${cell}</td><td class="note">${f.note||''}</td><td class="xl" id="x${f.no}"></td>`;
@@ -418,6 +500,9 @@ function buildInputs() {
         el.value = inputs[f.no] !== undefined && inputs[f.no] !== '' ? fmt(parse(inputs[f.no])) : '';
         el.addEventListener('input', () => { inputs[f.no] = el.value; save(); refresh(false); });
         el.addEventListener('blur', () => { if (el.value.trim() !== '') el.value = fmt(parse(el.value)); });
+      } else if (!isNum(f)) {
+        const el = tr.querySelector('input, select');
+        el.addEventListener(f.type === 'choice' ? 'change' : 'input', () => { inputs[f.no] = el.value; save(); refresh(false); });
       } else {
         const el = tr.querySelector('input'), rb = tr.querySelector('button.reset');
         el.addEventListener('input', () => { inputs[ovrKey(f.no)] = el.value; save(); refresh(false); });
@@ -425,13 +510,14 @@ function buildInputs() {
         rb.addEventListener('click', () => { delete inputs[ovrKey(f.no)]; save(); refresh(true); });
       }
     }
-    host.appendChild(sec);
+    group.appendChild(sec);
   }
 }
 
 function buildStamps() {
   document.querySelectorAll('.stamp').forEach(s => s.remove());
   for (const a of AREAS) for (const f of a.fields) {
+    if (!isNum(f)) { addTextStamps(f, document.getElementById(FORMS[a.form || '3'].sheet)); continue; }
     if (!f.box) continue;
     const sheet = document.getElementById(FORMS[a.form || '3'].sheet);
     const d = document.createElement('div');
@@ -444,9 +530,55 @@ function buildStamps() {
   }
 }
 
+/* ---- 글자 · 날짜 · 고르기 칸 (1구역) ---- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function textCell(f) {
+  if (f.type === 'choice')
+    return `<select id="v${f.no}"><option value="">— 고르기 —</option>${f.options.map(o => `<option value="${o.v}">${esc(o.t)}</option>`).join('')}</select>`;
+  if (f.type === 'date') return `<input id="v${f.no}" class="txt" type="date">`;
+  return `<input id="v${f.no}" class="txt" autocomplete="off">`;
+}
+function dateParts(s) {   // '2026-01-01' → { y:'2026', m:'1', d:'1' }
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s || '');
+  return m ? { y:m[1], m:String(+m[2]), d:String(+m[3]) } : null;
+}
+function stampText(f, part) {
+  const s = values[f.no];
+  if (f.type !== 'date') return s;
+  const p = dateParts(s); if (!p) return '';
+  return part ? p[part] : `${p.y}. ${p.m}. ${p.d}.`;
+}
+function addTextStamps(f, sheet) {
+  const put = (box, id, cls) => { const d = document.createElement('div'); d.className = 'stamp text ' + (cls || ''); d.id = id;
+    const [x,y,w,h] = box; Object.assign(d.style, { left:x+'%', top:y+'%', width:w+'%', height:h+'%' }); d.title = `${f.label} ${f.name}`; sheet.appendChild(d); };
+  if (f.type === 'choice') {
+    f.options.forEach((o, i) => { const r = document.createElement('div'); r.className = 'ring'; r.id = `s${f.no}_${i}`;
+      Object.assign(r.style, { left:o.at[0]+'%', top:o.at[1]+'%', width:f.ring[0]+'%', height:f.ring[1]+'%' }); r.title = `${f.label} ${o.t}`; sheet.appendChild(r); });
+  } else if (f.parts) f.parts.forEach((p, i) => put(p.box, `s${f.no}_${i}`, p.align || 'center'));
+  else put(f.box, 's' + f.no);
+}
+function refreshText(f, rewriteInputs) {
+  const el = document.getElementById('v' + f.no);
+  if (rewriteInputs || document.activeElement !== el) el.value = inputs[f.no] ?? '';
+  if (f.type === 'choice') f.options.forEach((o, i) => { const r = document.getElementById(`s${f.no}_${i}`);
+    r.classList.toggle('on', values[f.no] === o.v); r.classList.toggle('show-box', showBox); });
+  else (f.parts || [{}]).forEach((p, i) => { const st = document.getElementById(f.parts ? `s${f.no}_${i}` : 's' + f.no);
+    st.textContent = stampText(f, p.part); st.classList.toggle('show-box', showBox); });
+  fitTexts();
+}
+// 글자가 칸보다 길면 글자 크기를 줄여 칸 안에 맞춤 (서식 화면이 보일 때만 잴 수 있음)
+function fitTexts() {
+  document.querySelectorAll('.stamp.text').forEach(st => {
+    st.style.fontSize = '';
+    if (!st.clientWidth || st.scrollWidth <= st.clientWidth) return;
+    st.style.fontSize = Math.max(0.6, 1.3 * st.clientWidth / st.scrollWidth * 0.97).toFixed(3) + 'cqw';
+  });
+}
+
 function refresh(rewriteInputs) {
   compute();
   for (const f of ALL) {
+    if (!isNum(f)) { refreshText(f, rewriteInputs); continue; }
     const el = document.getElementById('v' + f.no);
     if (f.type === 'calc') {
       const o = isOvr(f);
@@ -496,24 +628,89 @@ function readFromWorkbook(wb) {
   }
   return found;
 }
-document.getElementById('xlFile').addEventListener('change', async e => {
-  const file = e.target.files[0]; if (!file) return;
-  const msg = document.getElementById('msg');
-  try {
-    await loadSheetJS();
-    const wb = XLSX.read(await file.arrayBuffer(), { type:'array' });
-    const found = readFromWorkbook(wb);
-    xlVals = {}; let nIn = 0, nCk = 0;
-    for (const f of ALL) {
-      if (found[f.no] === undefined) continue;
-      const val = f.pct ? found[f.no] * 100 : found[f.no];   // 비율 칸은 엑셀(1=100%)을 %로
-      xlVals[f.no] = val; nCk++;
-      if (f.type === 'input') { inputs[f.no] = String(val); nIn++; }
+/* ---- 엑셀 넣기(1구역): '서식에 적을 값' 열을 읽어 글자·날짜·고르기 칸을 채움.
+        A열이 '⑧⑨', '㉕~㉙'처럼 여러 칸이면: 값에 '/' 또는 '~'로 나뉜 개수가 맞으면 차례대로, 아니면 같은 값을 모두에 넣음 ---- */
+function circNum(ch) {   // ①=1 … ⑳=20, ㉑=21 … ㉟=35, ㊱=36 … ㊿=50
+  const c = ch.codePointAt(0);
+  if (c >= 0x2460 && c <= 0x2473) return c - 0x2460 + 1;
+  if (c >= 0x3251 && c <= 0x325F) return c - 0x3251 + 21;
+  if (c >= 0x32B1 && c <= 0x32BF) return c - 0x32B1 + 36;
+  return 0;
+}
+const CIRC = n => n <= 20 ? String.fromCodePoint(0x2460 + n - 1) : n <= 35 ? String.fromCodePoint(0x3251 + n - 21) : String.fromCodePoint(0x32B1 + n - 36);
+function keySymbols(key) {   // '㉕~㉙' → [㉕,㉖,㉗,㉘,㉙]   '㉛ ㉜' → [㉛,㉜]
+  const out = []; const chars = [...String(key)];
+  for (let i = 0; i < chars.length; i++) {
+    const n = circNum(chars[i]); if (!n) continue;
+    const j = chars.findIndex((c, k) => k > i && circNum(c));
+    if (j > 0 && /[~∼〜-]/.test(chars.slice(i + 1, j).join(''))) { const m = circNum(chars[j]); for (let k = n; k <= m; k++) out.push(CIRC(k)); i = j; }
+    else out.push(CIRC(n));
+  }
+  return out;
+}
+function toDate(s) { const m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(s)); return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : null; }
+function readTextFields(wb) {
+  let n = 0; const skipped = [];
+  const textFields = ALL.filter(f => !isNum(f) && !f.xlSkip);
+  if (!textFields.length) return 0;
+  for (const name of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, raw:true, defval:null });
+    let col = -1;
+    for (const row of rows) {
+      const h = row.findIndex(c => typeof c === 'string' && c.includes('서식에 적을 값'));
+      if (h >= 0) { col = h; continue; }
+      if (col < 0 || row[col] === null || String(row[col]).trim() === '') continue;
+      const syms = keySymbols(row[0] ?? ''); if (!syms.length) continue;
+      const targets = syms.flatMap(s => textFields.filter(f => f.label === s));
+      if (!targets.length) continue;
+      const raw = String(row[col]).trim();
+      const pieces = raw.split(/\s*[\/~∼]\s*/);
+      targets.forEach((f, i) => {
+        let v = targets.length > 1 && pieces.length === targets.length ? pieces[i] : raw;
+        if (f.type === 'date') v = toDate(v);
+        else if (f.type === 'choice') { const c = String(parseInt(v, 10)); v = f.options.some(o => o.v === c) ? c : null; }
+        if (v === null || v === undefined) { skipped.push(f.label); return; }
+        inputs[f.no] = v; n++;
+      });
     }
-    save(); refresh(true);
-    const bad = ALL.filter(f => xlVals[f.no] !== undefined && Math.round(xlVals[f.no]) !== Math.round(values[f.no])).map(f => f.no);
-    msg.textContent = `「${file.name}」에서 입력 칸 ${nIn}개를 채우고 ${nCk}칸을 대조했습니다. ` + (bad.length ? `다른 칸: ${bad.join(', ')} — 엑셀 수식을 먼저 확인하세요.` : '모든 칸이 엑셀과 같습니다.');
-  } catch (err) { msg.textContent = '엑셀을 읽지 못했습니다: ' + err.message; }
+  }
+  if (!n) return 0;
+  const r = new Number(n); r.skipped = skipped; return r;
+}
+
+// 여러 파일을 한 번에 고를 수 있음 — 파일 이름 순(1구역 → 7구역)으로 읽고, 다 읽은 뒤 한 번에 대조
+document.getElementById('xlFile').addEventListener('change', async e => {
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric:true }));
+  if (!files.length) return;
+  const msg = document.getElementById('msg');
+  xlVals = {};
+  const lines = [], failed = [];
+  let nIn = 0, nTxtAll = 0; const skippedAll = [];
+  try { await loadSheetJS(); } catch (err) { msg.textContent = '엑셀을 읽지 못했습니다: ' + err.message; e.target.value = ''; return; }
+  for (const file of files) {
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type:'array' });
+      const found = readFromWorkbook(wb);
+      for (const f of ALL) {
+        if (found[f.no] === undefined) continue;
+        const val = f.pct ? found[f.no] * 100 : found[f.no];   // 비율 칸은 엑셀(1=100%)을 %로
+        xlVals[f.no] = val;                                     // 같은 칸이 여러 파일에 있으면 뒤 파일 값
+        if (f.type === 'input') { inputs[f.no] = String(val); nIn++; }
+      }
+      const nTxt = readTextFields(wb);   // 1구역 글자·날짜·고르기 칸
+      if (nTxt) { nTxtAll += +nTxt; skippedAll.push(...nTxt.skipped); }
+      lines.push(file.name);
+    } catch (err) { failed.push(`${file.name}(${err.message})`); }
+  }
+  save(); refresh(true);
+  const nCk = Object.keys(xlVals).length;
+  const bad = ALL.filter(f => xlVals[f.no] !== undefined && Math.round(xlVals[f.no]) !== Math.round(values[f.no])).map(f => f.label ?? f.no);
+  let text = `엑셀 ${lines.length}개를 넣었습니다. 금액 입력 칸을 채우고 ${nCk}칸을 대조했습니다`;
+  if (nTxtAll) text += ` · 글자·날짜·고르기 칸 ${nTxtAll}개를 채웠습니다`;
+  text += '. ' + (nCk ? (bad.length ? `다른 칸: ${bad.join(', ')} — 엑셀 수식을 먼저 확인하세요.` : '대조한 칸이 모두 엑셀과 같습니다.') : '');
+  if (skippedAll.length) text += ` 읽지 못한 칸: ${skippedAll.join(', ')}.`;
+  if (failed.length) text += ` 읽지 못한 파일: ${failed.join(', ')}.`;
+  msg.textContent = text;
   e.target.value = '';
 });
 
@@ -536,7 +733,11 @@ document.getElementById('btnClear').addEventListener('click', () => {
 });
 
 for (const k in FORMS) document.getElementById(FORMS[k].img).src = FORMS[k].src;
-load(); buildInputs(); buildStamps(); refresh(true);
+document.querySelector('button[data-view=formView]').addEventListener('click', fitTexts);
+// 입력 탭: 고른 서식의 칸만 보여 줌
+function showInputForm(form) { document.querySelectorAll('.formgroup').forEach(g => g.classList.toggle('on', g.dataset.form === form)); }
+document.querySelectorAll('.tabs button[data-form]').forEach(b => b.addEventListener('click', () => showInputForm(b.dataset.form)));
+load(); buildInputs(); buildStamps(); refresh(true); showInputForm('1');
 </script>
 </body>
 </html>
